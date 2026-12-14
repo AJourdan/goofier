@@ -5,20 +5,12 @@
 //  Created by Daniel Büchele on 02/01/2026.
 //
 
-import AppUpdater
 import Cocoa
-import Combine
-internal import Version
 
 @main
 class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
-    // The app is called Goofier, but release files keep the "Goofy-" prefix (and
-    // the app keeps its bundle ID) so older copies still find new versions.
-    static let appUpdater = AppUpdater(
-        owner: "AJourdan", repo: "goofier", releasePrefix: "Goofy")
-
-    private var cancellables = Set<AnyCancellable>()
+    private let updater = Updater()
 
     /// The Messenger window. Closing it only hides it, so notifications and
     /// the badge keep working; everything below makes sure it comes back.
@@ -36,19 +28,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         addShowWindowMenuItem()
 
-
-        // Observe update state changes to show install prompt
-        Self.appUpdater.$state
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] state in
-                print("[AutoUpdater] State changed: \(state)")
-                if case .newVersionDetected(let release, _) = state {
-                    self?.showUpdateAlert(version: release.tagName.description)
-                }
-            }
-            .store(in: &cancellables)
-
-        Self.appUpdater.check()
+        updater.start()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -150,31 +130,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         windowMenu.insertItem(.separator(), at: 1)
     }
 
-    /// Version already offered since launch, so the daily background check
-    /// doesn't ask again. Choosing Check for Updates clears it.
-    private var offeredVersion: String?
-
-    /// AppUpdater only installs builds signed with an Apple developer
-    /// certificate, which these aren't, so send people to the download page.
-    private func showUpdateAlert(version: String) {
-        guard offeredVersion != version else { return }
-        offeredVersion = version
-
-        let alert = NSAlert()
-        alert.messageText = "Goofier \(version) is available"
-        alert.informativeText =
-            "Download it, quit Goofier, and drag the new one into Applications to replace this one. The first time you open it, macOS will ask you to allow it in System Settings > Privacy & Security."
-        alert.alertStyle = .informational
-        alert.addButton(withTitle: "Open Download Page")
-        alert.addButton(withTitle: "Later")
-
-        if alert.runModal() == .alertFirstButtonReturn,
-            let url = URL(string: "https://github.com/AJourdan/goofier/releases/latest")
-        {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
     @IBAction func openGitHub(_ sender: Any?) {
         if let url = URL(string: "https://github.com/AJourdan/goofier") {
             NSWorkspace.shared.open(url)
@@ -182,34 +137,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @IBAction func checkForUpdates(_ sender: Any?) {
-        offeredVersion = nil
-        Self.appUpdater.check(
-            fail: { error in
-                // AUError.cancelled means the app is already up-to-date (not an actual error)
-                if case AUError.cancelled = error {
-                    DispatchQueue.main.async {
-                        let alert = NSAlert()
-                        alert.messageText = "No Update Available"
-                        alert.informativeText = "You're running the latest version of Goofier."
-                        alert.alertStyle = .informational
-                        alert.addButton(withTitle: "OK")
-                        alert.runModal()
-                    }
-                    return
-                }
-                // A newer version was found (and offered by showUpdateAlert), but
-                // AppUpdater won't install it because it isn't signed
-                if case AppUpdater.Error.codeSigningIdentity = error { return }
-                DispatchQueue.main.async {
-                    let alert = NSAlert()
-                    alert.messageText = "Update Check Failed"
-                    alert.informativeText = error.localizedDescription
-                    alert.alertStyle = .warning
-                    alert.addButton(withTitle: "OK")
-                    alert.runModal()
-                }
-            }
-        )
+        updater.check(userInitiated: true)
     }
 
 }
