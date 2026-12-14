@@ -40,8 +40,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] state in
                 print("[AutoUpdater] State changed: \(state)")
-                if case .downloaded(let release, _, let bundle) = state {
-                    self?.showUpdateAlert(version: release.tagName.description, bundle: bundle)
+                if case .newVersionDetected(let release, _) = state {
+                    self?.showUpdateAlert(version: release.tagName.description)
                 }
             }
             .store(in: &cancellables)
@@ -148,18 +148,28 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         windowMenu.insertItem(.separator(), at: 1)
     }
 
-    private func showUpdateAlert(version: String, bundle: Bundle) {
+    /// Version already offered since launch, so the daily background check
+    /// doesn't ask again. Choosing Check for Updates clears it.
+    private var offeredVersion: String?
+
+    /// AppUpdater only installs builds signed with an Apple developer
+    /// certificate, which these aren't, so send people to the download page.
+    private func showUpdateAlert(version: String) {
+        guard offeredVersion != version else { return }
+        offeredVersion = version
+
         let alert = NSAlert()
-        alert.messageText = "Update Available"
+        alert.messageText = "Goofy \(version) is available"
         alert.informativeText =
-            "A new version (\(version)) of Goofy is ready to install. The app will restart after updating."
+            "Download it, quit Goofy, and drag the new one into Applications to replace this one. The first time you open it, macOS will ask you to allow it in System Settings > Privacy & Security."
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "Install & Restart")
+        alert.addButton(withTitle: "Open Download Page")
         alert.addButton(withTitle: "Later")
 
-        let response = alert.runModal()
-        if response == .alertFirstButtonReturn {
-            Self.appUpdater.install(bundle)
+        if alert.runModal() == .alertFirstButtonReturn,
+            let url = URL(string: "https://github.com/AJourdan/goofy/releases/latest")
+        {
+            NSWorkspace.shared.open(url)
         }
     }
 
@@ -170,19 +180,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @IBAction func checkForUpdates(_ sender: Any?) {
+        offeredVersion = nil
         Self.appUpdater.check(
-            success: {
-                // Success is called when check completes - if no update window appears,
-                // it means we're on the latest version
-                DispatchQueue.main.async {
-                    let alert = NSAlert()
-                    alert.messageText = "No Update Available"
-                    alert.informativeText = "You're running the latest version of Goofy."
-                    alert.alertStyle = .informational
-                    alert.addButton(withTitle: "OK")
-                    alert.runModal()
-                }
-            },
             fail: { error in
                 // AUError.cancelled means the app is already up-to-date (not an actual error)
                 if case AUError.cancelled = error {
@@ -196,6 +195,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                     return
                 }
+                // A newer version was found (and offered by showUpdateAlert), but
+                // AppUpdater won't install it because it isn't signed
+                if case AppUpdater.Error.codeSigningIdentity = error { return }
                 DispatchQueue.main.async {
                     let alert = NSAlert()
                     alert.messageText = "Update Check Failed"
