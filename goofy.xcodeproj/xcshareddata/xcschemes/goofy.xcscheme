@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "E8B787232F0824D300DA162B"
-               BuildableName = "Goofy.app"
+               BuildableName = "Goofier.app"
                BlueprintName = "Goofy"
                ReferencedContainer = "container:goofy.xcodeproj">
             </BuildableReference>
@@ -45,7 +45,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E8B787232F0824D300DA162B"
-            BuildableName = "Goofy.app"
+            BuildableName = "Goofier.app"
             BlueprintName = "Goofy"
             ReferencedContainer = "container:goofy.xcodeproj">
          </BuildableReference>
@@ -62,7 +62,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "E8B787232F0824D300DA162B"
-            BuildableName = "Goofy.app"
+            BuildableName = "Goofier.app"
             BlueprintName = "Goofy"
             ReferencedContainer = "container:goofy.xcodeproj">
          </BuildableReference>

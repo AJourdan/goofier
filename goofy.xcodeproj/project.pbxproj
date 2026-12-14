@@ -13,7 +13,7 @@
 
 /* Begin PBXFileReference section */
 		6744A4F42F13238200407322 /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Base; path = Base.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		E8B787242F0824D300DA162B /* Goofy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Goofy.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E8B787242F0824D300DA162B /* Goofier.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Goofier.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -48,7 +48,7 @@
 		E8B787252F0824D300DA162B /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				E8B787242F0824D300DA162B /* Goofy.app */,
+				E8B787242F0824D300DA162B /* Goofier.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -75,7 +75,7 @@
 			packageProductDependencies = (
 			);
 			productName = Goofy;
-			productReference = E8B787242F0824D300DA162B /* Goofy.app */;
+			productReference = E8B787242F0824D300DA162B /* Goofier.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -282,30 +282,31 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 161;
+				CURRENT_PROJECT_VERSION = 162;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
+				INFOPLIST_KEY_CFBundleDisplayName = Goofier;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Goofy needs camera access for video calls on Messenger";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Goofier needs camera access for video calls on Messenger";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSMainStoryboardFile = Main;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Goofy needs microphone access for voice and video calls on Messenger";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Goofier needs microphone access for voice and video calls on Messenger";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 4.0.161;
+				MARKETING_VERSION = 4.0.162;
 				OTHER_LDFLAGS = (
 					"-framework",
 					WebKit,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.ajourdan.Goofy;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = Goofy;
+				PRODUCT_NAME = Goofier;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -325,30 +326,31 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 161;
+				CURRENT_PROJECT_VERSION = 162;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
+				INFOPLIST_KEY_CFBundleDisplayName = Goofier;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Goofy needs camera access for video calls on Messenger";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Goofier needs camera access for video calls on Messenger";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSMainStoryboardFile = Main;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Goofy needs microphone access for voice and video calls on Messenger";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Goofier needs microphone access for voice and video calls on Messenger";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 4.0.161;
+				MARKETING_VERSION = 4.0.162;
 				OTHER_LDFLAGS = (
 					"-framework",
 					WebKit,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.ajourdan.Goofy;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = Goofy;
+				PRODUCT_NAME = Goofier;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;

@@ -13,6 +13,8 @@ internal import Version
 @main
 class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
+    // The app is called Goofier, but release files keep the "Goofy-" prefix (and
+    // the app keeps its bundle ID) so older copies still find new versions.
     static let appUpdater = AppUpdater(
         owner: "AJourdan", repo: "goofy", releasePrefix: "Goofy")
 
@@ -136,13 +138,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             display: false)
     }
 
-    /// Window → Show Goofy (⌘1): a sure way back to the window. (⌘0 is View → Actual Size.)
+    /// Window → Show Goofier (⌘1): a sure way back to the window. (⌘0 is View → Actual Size.)
     private func addShowWindowMenuItem() {
         guard let windowMenu = NSApp.windowsMenu
             ?? NSApp.mainMenu?.items.first(where: { $0.title == "Window" })?.submenu
         else { return }
         let item = NSMenuItem(
-            title: "Show Goofy", action: #selector(showMainWindow(_:)), keyEquivalent: "1")
+            title: "Show Goofier", action: #selector(showMainWindow(_:)), keyEquivalent: "1")
         item.target = self
         windowMenu.insertItem(item, at: 0)
         windowMenu.insertItem(.separator(), at: 1)
@@ -159,9 +161,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         offeredVersion = version
 
         let alert = NSAlert()
-        alert.messageText = "Goofy \(version) is available"
+        alert.messageText = "Goofier \(version) is available"
         alert.informativeText =
-            "Download it, quit Goofy, and drag the new one into Applications to replace this one. The first time you open it, macOS will ask you to allow it in System Settings > Privacy & Security."
+            "Download it, quit Goofier, and drag the new one into Applications to replace this one. The first time you open it, macOS will ask you to allow it in System Settings > Privacy & Security."
         alert.alertStyle = .informational
         alert.addButton(withTitle: "Open Download Page")
         alert.addButton(withTitle: "Later")
@@ -188,7 +190,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     DispatchQueue.main.async {
                         let alert = NSAlert()
                         alert.messageText = "No Update Available"
-                        alert.informativeText = "You're running the latest version of Goofy."
+                        alert.informativeText = "You're running the latest version of Goofier."
                         alert.alertStyle = .informational
                         alert.addButton(withTitle: "OK")
                         alert.runModal()
