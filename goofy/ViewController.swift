@@ -8,6 +8,7 @@
 import AVFoundation
 import Cocoa
 import Network
+import OSLog
 import UserNotifications
 import WebKit
 
@@ -43,6 +44,7 @@ class ViewController: NSViewController {
     // Why a reload is waiting for a safe moment, if one is
     private var pendingReload: String?
     private var settleWork: DispatchWorkItem?
+    private let reloadLogger = Logger(subsystem: "com.ajourdan.Goofy", category: "Reload")
     private var reloadTimer: Timer?
     private var networkMonitor: NWPathMonitor?
     private var wasNetworkConnected = true
@@ -485,7 +487,8 @@ class ViewController: NSViewController {
     }
 
     private func logReload(_ message: String) {
-        NSLog("[Reload] %@", message)
+        // Public, because macOS hides log text in release builds otherwise
+        reloadLogger.notice("[Reload] \(message, privacy: .public)")
     }
 
     @objc private func applicationDidResignActive(_ notification: Notification) {
