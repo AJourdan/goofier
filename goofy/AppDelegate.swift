@@ -16,7 +16,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // The app is called Goofier, but release files keep the "Goofy-" prefix (and
     // the app keeps its bundle ID) so older copies still find new versions.
     static let appUpdater = AppUpdater(
-        owner: "AJourdan", repo: "goofy", releasePrefix: "Goofy")
+        owner: "AJourdan", repo: "goofier", releasePrefix: "Goofy")
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -169,14 +169,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         alert.addButton(withTitle: "Later")
 
         if alert.runModal() == .alertFirstButtonReturn,
-            let url = URL(string: "https://github.com/AJourdan/goofy/releases/latest")
+            let url = URL(string: "https://github.com/AJourdan/goofier/releases/latest")
         {
             NSWorkspace.shared.open(url)
         }
     }
 
     @IBAction func openGitHub(_ sender: Any?) {
-        if let url = URL(string: "https://github.com/AJourdan/goofy") {
+        if let url = URL(string: "https://github.com/AJourdan/goofier") {
             NSWorkspace.shared.open(url)
         }
     }

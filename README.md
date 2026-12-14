@@ -1,6 +1,6 @@
 # Goofier, a desktop app for Facebook Messenger
 
-> This is a fork of [danielbuechele/goofy](https://github.com/danielbuechele/goofy), maintained at [AJourdan/goofy](https://github.com/AJourdan/goofy).
+> This is a fork of [danielbuechele/goofy](https://github.com/danielbuechele/goofy), maintained at [AJourdan/goofier](https://github.com/AJourdan/goofier).
 
 At its core, Goofier is a simple app that shows a web view of facebook.com/messages, but adding additional functionality you would expect from a native desktop app.
 
@@ -14,12 +14,12 @@ See your unread message count displayed on the Messenger app icon in your Dock, 
 
 ## Installation
 
-Just download the latest version from the [releases page](https://github.com/AJourdan/goofy/releases/latest), unzip it and move it to your Applications folder.
+Just download the latest version from the [releases page](https://github.com/AJourdan/goofier/releases/latest), unzip it and move it to your Applications folder.
 
 ## Questions
 
 ### How do I report bugs?
-Please use the [Issues section](https://github.com/AJourdan/goofy/issues) on the GitHub repository to report any bugs or request features.
+Please use the [Issues section](https://github.com/AJourdan/goofier/issues) on the GitHub repository to report any bugs or request features.
 
 ### Is Goofier an Electron app?
 No, Goofier is built using macOS's native WebView component via Swift and SwiftUI. This results in a much smaller app size and lower memory usage compared to Electron-based apps.
