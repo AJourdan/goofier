@@ -651,7 +651,7 @@ class ViewController: NSViewController {
                 let alert = NSAlert()
                 alert.messageText = "Message banners are turned off"
                 alert.informativeText =
-                    "Goofy can only show the Dock badge right now. To see a banner when a message arrives, allow notifications for Goofy and set the alert style to Banners or Alerts in System Settings > Notifications."
+                    "Goofier can only show the Dock badge right now. To see a banner when a message arrives, allow notifications for Goofier and set the alert style to Banners or Alerts in System Settings > Notifications."
                 alert.alertStyle = .informational
                 alert.addButton(withTitle: "Open Notification Settings")
                 alert.addButton(withTitle: "Not Now")
@@ -1111,7 +1111,7 @@ extension ViewController: WKUIDelegate {
 
         alert.messageText = "\(deviceName.capitalized) Access Required"
         alert.informativeText =
-            "Goofy needs \(deviceName) access for calls. Please enable it in System Settings > Privacy & Security > \(type == .microphone ? "Microphone" : "Camera")."
+            "Goofier needs \(deviceName) access for calls. Please enable it in System Settings > Privacy & Security > \(type == .microphone ? "Microphone" : "Camera")."
         alert.alertStyle = .warning
         alert.addButton(withTitle: "Open System Settings")
         alert.addButton(withTitle: "Cancel")
