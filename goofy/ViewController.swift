@@ -40,7 +40,9 @@ class ViewController: NSViewController {
 
     // Periodic reload properties
     private let reloadInterval: TimeInterval = 3 * 60 * 60  // 3 hours
-    private var reloadPending = false
+    // Why a reload is waiting for a safe moment, if one is
+    private var pendingReload: String?
+    private var settleWork: DispatchWorkItem?
     private var reloadTimer: Timer?
     private var networkMonitor: NWPathMonitor?
     private var wasNetworkConnected = true
@@ -100,6 +102,8 @@ class ViewController: NSViewController {
 
     deinit {
         reloadTimer?.invalidate()
+        settleWork?.cancel()
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         keepAliveTimer?.invalidate()
         networkMonitor?.cancel()
         NotificationCenter.default.removeObserver(self)
@@ -156,7 +160,8 @@ class ViewController: NSViewController {
                 WKUserScript(
                     source: pageContent,
                     injectionTime: .atDocumentStart,
-                    forMainFrameOnly: true,
+                    // Messenger's hidden helper frame opens audio too
+                    forMainFrameOnly: false,
                     in: .page
                 ))
         }
@@ -352,15 +357,16 @@ class ViewController: NSViewController {
             object: nil
         )
 
-        // Observer for system wake from sleep
-        NotificationCenter.default.addObserver(
+        // Observer for system wake from sleep. NSWorkspace posts this on its
+        // own notification center; it never arrives on the default one.
+        NSWorkspace.shared.notificationCenter.addObserver(
             self,
             selector: #selector(systemDidWake),
             name: NSWorkspace.didWakeNotification,
-            object: NSWorkspace.shared
+            object: nil
         )
 
-        // Timer that fires every 4 hours
+        // Timer that fires every 3 hours
         reloadTimer = Timer.scheduledTimer(
             withTimeInterval: reloadInterval,
             repeats: true
@@ -377,6 +383,7 @@ class ViewController: NSViewController {
             withTimeInterval: keepAliveInterval,
             repeats: true
         ) { [weak self] _ in
+            self?.retryPendingReload()
             self?.webView.evaluateJavaScript(
                 "window.__GOOFY?.keepAlive();", in: nil, in: .defaultClient
             ) { result in
@@ -399,18 +406,14 @@ class ViewController: NSViewController {
 
     private func timerFired() {
         if NSApplication.shared.isActive {
-            // App is in foreground - defer reload
-            reloadPending = true
-            print("Reload deferred - app is in foreground")
+            deferReload("3-hour refresh", because: "app is in front")
         } else {
-            // App is in background - reload now
-            performReload()
+            requestReload("3-hour refresh")
         }
     }
 
     @objc private func systemDidWake(_ notification: Notification) {
-        print("System woke from sleep - reloading")
-        performReload()
+        requestReloadWhenSettled("woke from sleep")
     }
 
     private func handleNetworkChange(_ path: NWPath) {
@@ -418,26 +421,76 @@ class ViewController: NSViewController {
 
         // Reload when connection is restored after being disconnected
         if !wasNetworkConnected && isConnected {
-            print("Network connection restored - reloading")
             recoveryAttempts = 0
             showLoadError(nil)
-            performReload()
+            requestReloadWhenSettled("network restored")
         }
 
         wasNetworkConnected = isConnected
     }
 
-    private func performReload() {
-        reloadPending = false
-        webView.reload()
-        print("Reload performed")
+    // MARK: - Reloading
+    //
+    // A reload throws away an unsent draft and can strand a message that's
+    // still sending, so every automatic reload asks the page first. If it's
+    // not safe, it waits until Goofy is in the background and the chat is idle.
+    // Every decision is logged with its reason: look for "[Reload]".
+
+    /// Waking up and reconnecting come as a burst (Wi-Fi often drops and
+    /// returns a few times), so wait for things to settle and reload once.
+    private func requestReloadWhenSettled(_ reason: String) {
+        logReload("\(reason): waiting for the connection to settle")
+        settleWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.settleWork = nil
+            // Still offline: the reload happens when the network returns
+            guard self.wasNetworkConnected else { return }
+            self.requestReload(reason)
+        }
+        settleWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: work)
+    }
+
+    private func requestReload(_ reason: String) {
+        webView.evaluateJavaScript(
+            "window.__GOOFY?.reloadBlocker() ?? null;", in: nil, in: .defaultClient
+        ) { [weak self] result in
+            guard let self else { return }
+            // No answer means the page is broken, so reloading can only help
+            if case .success(let value) = result, let blocker = value as? String {
+                self.deferReload(reason, because: blocker)
+            } else {
+                self.performReload(reason)
+            }
+        }
+    }
+
+    private func deferReload(_ reason: String, because blocker: String) {
+        if pendingReload == nil { logReload("\(reason): waiting, \(blocker)") }
+        pendingReload = reason
+    }
+
+    /// Runs a waiting reload once Goofy is in the background, so it never
+    /// interrupts you while you're using it.
+    private func retryPendingReload() {
+        guard let reason = pendingReload, !NSApplication.shared.isActive else { return }
+        requestReload(reason)
+    }
+
+    private func performReload(_ reason: String) {
+        pendingReload = nil
+        logReload("\(reason): reloading now")
+        if webView.url == nil { loadMessenger() } else { webView.reload() }
+    }
+
+    private func logReload(_ message: String) {
+        NSLog("[Reload] %@", message)
     }
 
     @objc private func applicationDidResignActive(_ notification: Notification) {
         resignedActiveAt = Date()
-        if reloadPending {
-            performReload()
-        }
+        retryPendingReload()
     }
 
     @objc private func applicationDidBecomeActive(_ notification: Notification) {
@@ -447,8 +500,7 @@ class ViewController: NSViewController {
             Date().timeIntervalSince(since) >= staleAfterInactive
         {
             resignedActiveAt = nil
-            print("Inactive for \(Int(Date().timeIntervalSince(since)))s - reloading")
-            performReload()
+            requestReload("back after \(Int(Date().timeIntervalSince(since) / 60)) min away")
             return
         }
         resignedActiveAt = nil
@@ -636,14 +688,28 @@ class ViewController: NSViewController {
         content.sound = .default
         content.userInfo = ["threadKey": threadKey]
 
-        // Use threadKey as identifier to group/replace notifications from same thread
-        let identifier = threadKey.replacingOccurrences(of: "/", with: "_")
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        // Group a chat's notifications, but give each its own identifier:
+        // reusing one replaces the earlier notification instead of adding a
+        // new one, which can keep the banner from appearing again.
+        content.threadIdentifier = threadKey
+        let request = UNNotificationRequest(
+            identifier: UUID().uuidString, content: content, trigger: nil)
 
         UNUserNotificationCenter.current().add(request) { error in
             if let error = error {
                 print("Failed to show notification: \(error)")
             }
+        }
+    }
+
+    private func clearNotifications(forThreads threadKeys: Set<String>) {
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let identifiers = delivered.map(\.request).filter {
+                guard let key = $0.content.userInfo["threadKey"] as? String else { return false }
+                return threadKeys.contains(key)
+            }.map(\.identifier)
+            center.removeDeliveredNotifications(withIdentifiers: identifiers)
         }
     }
 
@@ -694,9 +760,14 @@ extension ViewController: WKScriptMessageHandler {
         case "read":
             // Chats read on any device: clear their banners from Notification Center
             if let keys = body["threadKeys"] as? [String] {
-                let identifiers = keys.map { $0.replacingOccurrences(of: "/", with: "_") }
-                UNUserNotificationCenter.current()
-                    .removeDeliveredNotifications(withIdentifiers: identifiers)
+                clearNotifications(forThreads: Set(keys))
+            }
+
+        case "dragAreaControls":
+            if let rects = body["rects"] as? [[Double]] {
+                webView.dragAreaControls = rects.filter { $0.count == 4 }.map {
+                    NSRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3])
+                }
             }
 
         case "badge":
@@ -832,6 +903,7 @@ extension ViewController: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        self.webView.dragAreaControls = []
         if let url = webView.url, isHost(url.host, in: "facebook.com"),
             url.path.hasPrefix("/messages")
         {
@@ -1161,30 +1233,33 @@ func isHost(_ host: String?, in domain: String) -> Bool {
 
 // MARK: - Custom WebView
 
-/// WKWebView subclass that passes through mouse events in the titlebar drag area
-/// so the window can be dragged. The drag area is taller on the left side (55px
-/// across the traffic light buttons) when the window is wide enough (664px+).
-/// Otherwise it's a uniform 18px strip. The tall part stops right after the
-/// buttons, so page controls next to them (such as the back arrow in
-/// Marketplace chats, which content.js moves out from under the buttons) can
-/// still be clicked.
+/// WKWebView subclass that lets the window be dragged by the page's top edge.
+/// The top 18px always drag. In the top-left corner, next to the traffic light
+/// buttons, a taller area does too, except where the page has a control there
+/// (such as the back arrow in Marketplace chats); content.js reports those.
 class GoofyWebView: WKWebView {
-    /// Width of the area covered by the traffic light buttons, in points.
+    // Both must match content.js (TRAFFIC_LIGHTS and DRAG_AREA)
     static let trafficLightsWidth: CGFloat = 80
+    static let dragArea = NSSize(width: 250, height: 55)
+    static let dragStripHeight: CGFloat = 18
+
+    /// Page controls inside the drag area, in points from the top-left corner
+    var dragAreaControls: [NSRect] = []
 
     weak var downloadDelegate: WKDownloadDelegate?
 
     override func hitTest(_ point: NSPoint) -> NSView? {
-        let dragHeight: CGFloat
-        if bounds.width >= 664 && point.x <= Self.trafficLightsWidth {
-            dragHeight = 55
-        } else {
-            dragHeight = 18
-        }
-        if point.y > bounds.height - dragHeight {
-            return nil
-        }
-        return super.hitTest(point)
+        isDragArea(point) ? nil : super.hitTest(point)
+    }
+
+    private func isDragArea(_ point: NSPoint) -> Bool {
+        let fromTop = bounds.height - point.y
+        if fromTop < Self.dragStripHeight { return true }
+        guard bounds.width >= 664, point.x <= Self.dragArea.width,
+            fromTop < Self.dragArea.height
+        else { return false }
+        if point.x <= Self.trafficLightsWidth { return true }
+        return !dragAreaControls.contains { $0.contains(NSPoint(x: point.x, y: fromTop)) }
     }
 
     // MARK: Context menu downloads

@@ -478,6 +478,45 @@ window.__GOOFY = {
     );
   },
 
+  // --- Is it safe to reload? ---
+  //
+  // Reloading throws away an unsent draft and can strand a message that's
+  // still sending, so the app asks first.
+
+  RECENT_ACTIVITY_MS: 30 * 1000,
+  MAX_SENDING_MS: 2 * 60 * 1000,
+  lastComposerActivity: 0,
+
+  trackComposerActivity: function () {
+    const note = (event) => {
+      const el = event.target instanceof Element ? event.target : null;
+      // [role="main"] holds the open chat: message box, send, photo and
+      // voice buttons
+      if (el?.closest('[role="main"]')) this.lastComposerActivity = Date.now();
+    };
+    for (const type of ["keydown", "click", "paste", "drop"]) {
+      document.addEventListener(type, note, true);
+    }
+  },
+
+  // Why the page shouldn't be reloaded right now, or null if it's fine
+  reloadBlocker: function () {
+    const boxes = document.querySelectorAll('[role="textbox"][contenteditable="true"]');
+    for (const box of boxes) {
+      if (box.textContent.replace(/[\s\u200b\ufeff]/g, "")) return "unsent draft";
+    }
+    const idle = Date.now() - this.lastComposerActivity;
+    if (idle < this.RECENT_ACTIVITY_MS) return "recent activity in the chat";
+    // Status text under a message (English only; the check above covers other
+    // languages). Stop waiting after a while: a message stuck on "Sending"
+    // is better off with a fresh page.
+    if (idle < this.MAX_SENDING_MS) {
+      const main = document.querySelector('[role="main"]');
+      if (main && /(^|\n)Sending(\.{3}|…)?($|\n)/.test(main.innerText)) return "message sending";
+    }
+    return null;
+  },
+
   // --- Right-click downloads ---
   //
   // WebKit's "Download Image" menu item doesn't say which image was clicked,
@@ -536,12 +575,48 @@ window.__GOOFY = {
   // screens (such as Marketplace chats) put a back arrow there, where it
   // can't be seen or clicked. Nudge any such control to the right.
 
-  TRAFFIC_LIGHTS: { width: 80, height: 52 }, // in window points
+  // In window points. Must match GoofyWebView.trafficLightsWidth.
+  TRAFFIC_LIGHTS: { width: 80, height: 52 },
   zoom: 1,
 
   setZoom: function (zoom) {
     this.zoom = zoom > 0 ? zoom : 1;
+    this.updateTopLeft();
+  },
+
+  updateTopLeft: function () {
     this.avoidTrafficLights();
+    this.reportDragAreaControls();
+  },
+
+  // The empty space right of the window buttons drags the window. Tell the
+  // app where controls sit inside it, so those stay clickable while
+  // everything around them drags.
+
+  DRAG_AREA: { width: 250, height: 55 }, // must match GoofyWebView.dragArea
+  lastDragAreaControls: "[]",
+
+  reportDragAreaControls: function () {
+    const z = this.zoom;
+    const found = new Set();
+    for (let x = this.TRAFFIC_LIGHTS.width + 2; x < this.DRAG_AREA.width; x += 10) {
+      for (let y = 4; y < this.DRAG_AREA.height; y += 10) {
+        const control = document
+          .elementFromPoint(x / z, y / z)
+          ?.closest(
+            'a, button, input, [role="button"], [role="link"], [role="tab"], [contenteditable="true"]',
+          );
+        if (control) found.add(control);
+      }
+    }
+    const rects = Array.from(found, (control) => {
+      const r = control.getBoundingClientRect();
+      return [r.left * z, r.top * z, r.width * z, r.height * z].map(Math.round);
+    });
+    const key = JSON.stringify(rects);
+    if (key === this.lastDragAreaControls) return;
+    this.lastDragAreaControls = key;
+    this.postToNative({ type: "dragAreaControls", rects });
   },
 
   avoidTrafficLights: function () {
@@ -653,6 +728,7 @@ window.__GOOFY = {
 
     this.trackContextMenu();
     this.trackFormatting();
+    this.trackComposerActivity();
 
     // Recount when the window comes back into view, and after the page is
     // restored from the back/forward cache.
@@ -669,7 +745,7 @@ window.__GOOFY = {
 
     // Cheap (a few hit tests), and only while the window is visible.
     setInterval(() => {
-      if (document.visibilityState === "visible") this.avoidTrafficLights();
+      if (document.visibilityState === "visible") this.updateTopLeft();
     }, 1000);
   },
 };
